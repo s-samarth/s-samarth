@@ -5,6 +5,7 @@ import { gojoCall, type CallView, type Line } from "@/lib/gojo/call";
 import { mmss, useSecondsLeft } from "./useGojo";
 
 const status = (view: CallView) => {
+  if (view.phase === "connecting") return "Picking up…";
   if (view.phase === "thinking") return "Gojo is thinking…";
   if (view.phase === "speaking") return "Gojo is speaking";
   return view.hearing ? "Go on, Gojo's listening" : "Listening. Pause and Gojo answers.";

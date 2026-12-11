@@ -17,10 +17,10 @@ to build a voice agent.
 
 Turn-based, on Vercel functions in Mumbai (`bom1`), with no database.
 
-1. **One tap.** The caller presses Call Gojo and Gojo starts talking at
-   once: the greeting ships with the site (`src/assets/gojo-greeting.mp3`,
-   recorded by `npm run gojo:greeting`). While it plays, the browser asks
-   for the mic. The panel's fine print says the mic is used and what is
+1. **One tap.** The caller presses Call Gojo; the browser asks for the mic
+   (instant once allowed) and Gojo starts talking at once: the greeting
+   ships with the site (`src/assets/gojo-greeting.mp3`, recorded by
+   `npm run gojo:greeting`). The panel's fine print says the mic is used and what is
    kept; an optional "want a reply?" email field sits in the live call.
 2. **`POST /api/gojo/start`**, once the mic is allowed (so a refused mic
    never uses up a call), checks the origin, that Gojo is switched on (the
@@ -165,5 +165,14 @@ or into Samarth's inbox.
   prompts read common mishearings as the right name. Speaking: `SAY_AS`
   in `sarvam.ts` respells words for the voice only (Tazapay as ताज़ापे,
   Desi as देसी); the transcript and email keep the real spelling.
+- **A silent call** (Dec 2026). To start instantly, the greeting began
+  playing before the mic was asked for. Turning the mic on mid-sentence
+  can pause playing audio (Safari, Bluetooth headsets switching to their
+  mic profile), and the player waited only for `ended`, so the call sat
+  in "Gojo is speaking" forever and never listened. Now the mic comes
+  first, then the greeting; and the player settles on any pause it didn't
+  make (after one retry) or after 6 s without progress, so a call can't
+  hang on audio. Reproduced and checked with headless Chrome, a fake mic
+  and forced pauses over the DevTools protocol.
 - **Local testing hits the rate limit after two calls.** The counter is in
   memory: restart `npm run dev` to reset it.

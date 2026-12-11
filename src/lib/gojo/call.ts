@@ -7,11 +7,11 @@ import { toBase64 } from "./wav";
 
 /**
  * One call with Gojo, as a small state machine the panel subscribes to:
- * idle → speaking (the greeting, at once) → (listening → thinking → speaking)… → ended.
+ * idle → connecting (the mic) → speaking (the greeting) → (listening → thinking → speaking)… → ended.
  * "blocked" is any call that couldn't start (mic refused, limits, Gojo off).
  * Kept out of React so the panel stays a plain view of `CallView`.
  */
-export type Phase = "idle" | "listening" | "thinking" | "speaking" | "ended" | "blocked";
+export type Phase = "idle" | "connecting" | "listening" | "thinking" | "speaking" | "ended" | "blocked";
 export type Blocked = Refusal | "mic";
 
 /** One stretch of Gojo's voice and the words it says. */
@@ -68,7 +68,7 @@ export class GojoCall {
   }
 
   get live() {
-    return ["listening", "thinking", "speaking"].includes(this.view.phase);
+    return ["connecting", "listening", "thinking", "speaking"].includes(this.view.phase);
   }
 
   reset = () => this.set(fresh());
@@ -76,9 +76,11 @@ export class GojoCall {
   setEmail = (email: string) => (this.email = email.trim());
 
   /**
-   * Must run inside the Call tap: iOS only plays sound a tap started. Gojo's
-   * greeting ships with the site, so it plays at once while the mic is
-   * allowed and the call is opened; listening starts when it ends.
+   * Must run inside the Call tap: iOS only plays sound a tap started. The
+   * mic comes first (instant once allowed), then the greeting, which ships
+   * with the site, plays while the call is opened. Mic first because
+   * turning it on mid-sentence pauses audio in Safari and on Bluetooth
+   * headsets: a greeting started before the mic was silenced.
    */
   start = async () => {
     this.email = "";
@@ -86,8 +88,8 @@ export class GojoCall {
     this.turns = [];
     this.startedAt = 0;
     this.player = createPlayer();
-    this.set({ ...fresh(), phase: "speaking", lines: [{ who: "gojo", text: gojoGreeting }] });
-    const greeting = this.say([{ src: greetingUrl, text: gojoGreeting }]);
+    this.player.unlock();
+    this.set({ ...fresh(), phase: "connecting" });
     const stop = (blocked: Blocked | null, stream?: MediaStream) => {
       stream?.getTracks().forEach((t) => t.stop());
       if (blocked && this.live) this.set({ phase: "blocked", blocked });
@@ -99,8 +101,10 @@ export class GojoCall {
     } catch {
       return stop("mic");
     }
-    // Hung up during the greeting: nothing was opened, nothing to close.
+    // Hung up while the mic was being asked for.
     if (!this.live) return stop(null, stream);
+    this.set({ lines: [{ who: "gojo", text: gojoGreeting }] });
+    const greeting = this.say([{ src: greetingUrl, text: gojoGreeting }]);
     const res = await startCall();
     if (!res.ok || !this.live) return stop("reason" in res ? res.reason : null, stream);
     this.ticket = res.ticket;

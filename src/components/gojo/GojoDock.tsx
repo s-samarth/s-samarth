@@ -6,7 +6,7 @@ import { GojoPanel } from "./GojoPanel";
 import { mmss, useGojoCall, useOpenRequests, useSecondsLeft } from "./useGojo";
 import "@/styles/gojo.css";
 
-const LIVE = ["listening", "thinking", "speaking"];
+const LIVE = ["connecting", "listening", "thinking", "speaking"];
 
 /**
  * Gojo, pinned to the bottom right of the page so it follows you down
