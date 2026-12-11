@@ -1,8 +1,10 @@
 /**
  * How many calls Gojo takes: a few an hour per caller, a fixed number a day
- * in all. Counters live in Upstash Redis when UPSTASH_REDIS_REST_URL and
- * UPSTASH_REDIS_REST_TOKEN are set (through its REST API, so no package),
- * and in memory otherwise. Memory resets whenever Vercel starts a fresh
+ * in all. Counters live in Upstash Redis when its REST URL and token are
+ * set (through its REST API, so no package), and in memory otherwise.
+ * Upstash's own console names them UPSTASH_REDIS_REST_URL and _TOKEN; the
+ * Vercel Marketplace integration names them KV_REST_API_URL and _TOKEN.
+ * Either works. Memory resets whenever Vercel starts a fresh
  * instance, so it is a speed bump, not a wall: the wall is the prepaid
  * Sarvam balance. Caller addresses are hashed before they are used as keys.
  */
@@ -56,8 +58,8 @@ function upstash(url: string, token: string): Store {
 
 /** Redis if configured and reachable, memory if not: a Redis outage must not take Gojo down. */
 function store(): Store {
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
   if (!url || !token) return memoryStore;
   const remote = upstash(url, token);
   const fallback = <A extends unknown[], R>(fn: (...a: A) => Promise<R>, local: (...a: A) => Promise<R>) =>

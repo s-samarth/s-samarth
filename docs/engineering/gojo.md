@@ -66,7 +66,7 @@ Turn-based, on Vercel functions in Mumbai (`bom1`), with no database.
 | `SARVAM_API_KEY` | yes | Turns Gojo on. Without it the panel says "off duty" |
 | `EMAILJS_PRIVATE_KEY` | already set | Shared with `/api/feedback` |
 | `GOJO_SECRET` | no | Signing secret; defaults to the Sarvam key |
-| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | recommended | Shared rate-limit counters (free tier is plenty). Without them counters live in each instance's memory |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`) | recommended | Shared rate-limit counters in Upstash Redis (free tier is plenty). The Vercel Marketplace integration sets the `KV_` names; Upstash's own console shows the `UPSTASH_` ones. Without either, counters live in each instance's memory and reset on a fresh instance |
 | `GOJO_CALLS_PER_HOUR`, `GOJO_CALLS_PER_DAY` | no | Override the defaults, 2 and 25 |
 | `GOJO_VOICE`, `GOJO_TTS_MODEL`, `GOJO_LLM_MODEL` | no | Swap the voice (a Bulbul v4 persona id) or models without a code change |
 

@@ -58,6 +58,37 @@ describe("call limits (memory store)", () => {
   });
 });
 
+describe("call limits (Upstash store)", () => {
+  beforeEach(resetMemoryLimits);
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("counts in Redis under the Vercel Marketplace's variable names", async () => {
+    vi.stubEnv("KV_REST_API_URL", "https://redis.example");
+    vi.stubEnv("KV_REST_API_TOKEN", "t0ken");
+    const sent: { url: string; auth: string; body: unknown }[] = [];
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      sent.push({ url, auth: new Headers(init.headers).get("authorization") ?? "", body: JSON.parse(String(init.body)) });
+      return new Response(JSON.stringify([{ result: 1 }, { result: 1 }]));
+    });
+    expect(await admitCall("4.4.4.4", Date.UTC(2026, 11, 11, 10))).toBe("ok");
+    expect(sent).toHaveLength(2);
+    expect(sent[0].url).toBe("https://redis.example/pipeline");
+    expect(sent[0].auth).toBe("Bearer t0ken");
+    expect(JSON.stringify(sent[1].body)).toContain("gojo:day:2026-12-11");
+  });
+
+  it("falls back to memory when Redis is down, so Gojo stays up", async () => {
+    vi.stubEnv("UPSTASH_REDIS_REST_URL", "https://redis.example");
+    vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "t0ken");
+    vi.stubGlobal("fetch", async () => new Response("down", { status: 503 }));
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const now = Date.UTC(2026, 11, 11, 10);
+    expect(await admitCall("5.5.5.5", now)).toBe("ok");
+    expect(await admitCall("5.5.5.5", now)).toBe("ok");
+    expect(await admitCall("5.5.5.5", now)).toBe("caller");
+  });
+});
+
 describe("what Gojo knows and says", () => {
   it("knows every project and the house rules", () => {
     const notes = knowledge();
