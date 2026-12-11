@@ -117,6 +117,8 @@ or into Samarth's inbox.
 - **Words appear as they are spoken, not ahead.** A highlighter over the
   full reply let callers read faster than Gojo talked, which killed the
   feeling of a call (Samarth's feedback on the first live call).
+  The transcript scrolls with the words, unless the caller scrolled up
+  to reread.
 - **No consent screen.** A form before the call made it feel like a
   signup, not a phone call. The fine print under the button says the mic
   is used, what Samarth gets and that audio isn't kept; the optional email

@@ -8,7 +8,9 @@ const status = (view: CallView) => {
   if (view.phase === "connecting") return "Picking up…";
   if (view.phase === "thinking") return "Gojo is thinking…";
   if (view.phase === "speaking") return "Gojo is speaking";
-  return view.hearing ? "Go on, Gojo's listening" : "Listening. Pause and Gojo answers.";
+  return view.hearing
+    ? "Go on, Gojo's listening"
+    : "Listening. Pause and Gojo answers.";
 };
 
 /**
@@ -17,11 +19,15 @@ const status = (view: CallView) => {
  */
 const Spoken = ({ text, spoken }: { text: string; spoken: number }) => {
   const reached = Math.round(text.length * spoken);
-  const cut = reached >= text.length ? text.length : text.lastIndexOf(" ", reached);
+  const cut =
+    reached >= text.length ? text.length : text.lastIndexOf(" ", reached);
   return (
     <>
       {text.slice(0, Math.max(cut, 0))}
-      <span aria-hidden="true" className="gojo-blink ml-0.5 inline-block h-[1em] w-[2px] translate-y-[2px] bg-redpen" />
+      <span
+        aria-hidden="true"
+        className="gojo-blink ml-0.5 inline-block h-[1em] w-[2px] translate-y-[2px] bg-redpen"
+      />
     </>
   );
 };
@@ -44,17 +50,34 @@ const ReplyTo = () => (
 );
 
 const Wave = () => (
-  <span aria-hidden="true" className="gojo-wave flex h-6 items-center gap-[3px]">
+  <span
+    aria-hidden="true"
+    className="gojo-wave flex h-6 items-center gap-[3px]"
+  >
     {[0, 1, 2, 3, 4].map((i) => (
       <span key={i} style={{ animationDelay: `${i * 0.15}s` }} />
     ))}
   </span>
 );
 
-const TranscriptLine = ({ line, speaking, spoken }: { line: Line; speaking: boolean; spoken: number }) => (
+const TranscriptLine = ({
+  line,
+  speaking,
+  spoken,
+}: {
+  line: Line;
+  speaking: boolean;
+  spoken: number;
+}) => (
   <div>
-    <p className={`label !text-[10px] ${line.who === "gojo" ? "!text-redpen" : "!text-biro"}`}>{line.who === "gojo" ? "Gojo" : "You"}</p>
-    <p className="mt-0.5 text-[16px] leading-snug text-graphite">{speaking ? <Spoken text={line.text} spoken={spoken} /> : line.text}</p>
+    <p
+      className={`label !text-[10px] ${line.who === "gojo" ? "!text-redpen" : "!text-biro"}`}
+    >
+      {line.who === "gojo" ? "Gojo" : "You"}
+    </p>
+    <p className="mt-0.5 text-[16px] leading-snug text-graphite">
+      {speaking ? <Spoken text={line.text} spoken={spoken} /> : line.text}
+    </p>
   </div>
 );
 
@@ -63,11 +86,16 @@ export const GojoLive = ({ view }: { view: CallView }) => {
   const left = useSecondsLeft(view.endsAt);
   const scroller = useRef<HTMLDivElement>(null);
   const late = view.endsAt !== null && left <= gojoLimits.wrapUpSeconds;
-  const voiced = view.phase === "speaking" || (view.phase === "listening" && view.hearing);
+  const voiced =
+    view.phase === "speaking" || (view.phase === "listening" && view.hearing);
 
+  const following = useRef(true);
+
+  // Follow the words as they appear, unless the caller scrolled up to reread.
   useEffect(() => {
-    scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
-  }, [view.lines.length]);
+    const box = scroller.current;
+    if (box && following.current) box.scrollTop = box.scrollHeight;
+  }, [view.lines.length, view.spoken]);
 
   return (
     <div>
@@ -75,10 +103,15 @@ export const GojoLive = ({ view }: { view: CallView }) => {
         <span className="flex items-center gap-2 text-redpen">
           <span className="gojo-blink h-2 w-2 rounded-full bg-redpen" /> Live
         </span>
-        <span className={late ? "text-redpen" : "text-graphite-dim"}>{view.endsAt ? `${mmss(left)} left` : "–:––"}</span>
+        <span className={late ? "text-redpen" : "text-graphite-dim"}>
+          {view.endsAt ? `${mmss(left)} left` : "–:––"}
+        </span>
       </div>
       <div className="mt-2 h-1 bg-graphite/10">
-        <div className="h-1 bg-redpen transition-[width] duration-500" style={{ width: `${(left / gojoLimits.callSeconds) * 100}%` }} />
+        <div
+          className="h-1 bg-redpen transition-[width] duration-500"
+          style={{ width: `${(left / gojoLimits.callSeconds) * 100}%` }}
+        />
       </div>
 
       <div className="mt-4 flex min-h-10 items-center gap-3" aria-live="polite">
@@ -86,7 +119,15 @@ export const GojoLive = ({ view }: { view: CallView }) => {
         <span className="hand text-[24px]">{status(view)}</span>
       </div>
 
-      <div ref={scroller} className="mt-2 flex max-h-[38vh] flex-col gap-3 overflow-y-auto bg-paper p-3.5 md:max-h-[300px]">
+      <div
+        ref={scroller}
+        onScroll={(e) => {
+          const box = e.currentTarget;
+          following.current =
+            box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+        }}
+        className="mt-2 flex max-h-[38vh] flex-col gap-3 overflow-y-auto bg-paper p-3.5 md:max-h-[300px]"
+      >
         {view.lines.map((line, i) => (
           <TranscriptLine
             key={i}
@@ -96,7 +137,9 @@ export const GojoLive = ({ view }: { view: CallView }) => {
           />
         ))}
       </div>
-      {view.note && <p className="hand mt-3 text-[22px] !text-redpen">{view.note}</p>}
+      {view.note && (
+        <p className="hand mt-3 text-[22px] !text-redpen">{view.note}</p>
+      )}
       <ReplyTo />
 
       <button
