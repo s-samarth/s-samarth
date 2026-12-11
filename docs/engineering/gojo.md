@@ -1,0 +1,122 @@
+# Gojo, the voice agent
+
+Gojo is Samarth's AI assistant on the site: a three-minute voice call that
+answers questions about Samarth's work and emails Samarth a summary after.
+The job it does is a statement: recruiters send AI agents to screen
+Samarth, so Samarth's own agent picks up. It also shows how little it takes
+to build a voice agent.
+
+- **Where:** a launcher docked at the bottom right of `/` and `/gojo`
+  (`GojoDock`), and the explainer page `/gojo`, reached from "Learn more
+  about Gojo" in the panel.
+- **What it doesn't touch:** the rest of the site. The dock is `position:
+  fixed` and adds only an 80 px spacer under the footer, so the launcher
+  never sits on the last links.
+
+## How a call works
+
+Turn-based, on Vercel functions, with no database.
+
+1. **Consent.** The caller presses Call Gojo, reads what happens to their
+   voice, and may leave an email. The mic is asked for only on Start, so a
+   refused mic never uses up a call.
+2. **`POST /api/gojo/start`** checks the origin, that Gojo is switched on
+   (the Sarvam key is set), the caller's hourly allowance and the site's
+   daily one. It returns a signed **ticket** (call id, start, end) and
+   Gojo's greeting as **signed turn 0**, with audio cached per instance.
+3. **Listening.** `src/lib/gojo/listener.ts` runs a small voice-activity
+   detector (loudness against a running noise floor). When the caller
+   pauses for 0.9 s it encodes the clip as 16 kHz mono WAV.
+4. **`POST /api/gojo/turn`** with the ticket, every signed turn so far and
+   the clip. The server verifies all signatures, then Saaras v4 hears,
+   Sarvam 105B (`sarvam-105b-conversations`) answers inside the persona's
+   rules, and Bulbul v4 Flash speaks. It returns the new turn, signed, and
+   MP3 audio.
+5. **Time.** Under 35 s left, the prompt tells Gojo to wrap up. At three
+   minutes the page hangs up if it is listening; the server refuses turns
+   15 s after the ticket's end, whatever the page does.
+6. **`POST /api/gojo/end`** on hang-up, at time, or by `sendBeacon` if the
+   tab closes. It verifies the turns, writes a summary (gist, what needs
+   Samarth, what Gojo said, flags), and emails it with the transcript
+   through the feedback form's EmailJS template. Once per call.
+
+## Files
+
+| Area | Files |
+| --- | --- |
+| Shared numbers and copy | `src/data/gojo.ts` (imported by the server too, so no `@/` imports there) |
+| Endpoints | `api/gojo/start.ts`, `turn.ts`, `end.ts` |
+| Server helpers | `api/_gojo/` (underscore: not deployed as functions): `sign.ts`, `limits.ts`, `sarvam.ts`, `persona.ts`, `knowledge.ts`, `summary.ts`, `http.ts` |
+| Browser call logic | `src/lib/gojo/`: `call.ts` (state machine), `listener.ts`, `wav.ts`, `player.ts`, `api.ts` |
+| Panel | `src/components/gojo/`: `GojoDock`, `GojoPanel`, `GojoPitch`, `GojoLive`, `GojoAfter`, `GojoPhoto` |
+| /gojo page | `src/pages/Gojo.tsx`, `src/components/gojo/page/` |
+| Local API | `scripts/vite-dev-api.ts`: serves `api/*.ts` on `npm run dev` |
+| Tests | `src/test/gojo-core.test.ts`, `src/test/gojo-api.test.ts` |
+
+## Setup
+
+| Variable | Needed | What |
+| --- | --- | --- |
+| `SARVAM_API_KEY` | yes | Turns Gojo on. Without it the panel says "off duty" |
+| `EMAILJS_PRIVATE_KEY` | already set | Shared with `/api/feedback` |
+| `GOJO_SECRET` | no | Signing secret; defaults to the Sarvam key |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | recommended | Shared rate-limit counters (free tier is plenty). Without them counters live in each instance's memory |
+| `GOJO_CALLS_PER_HOUR`, `GOJO_CALLS_PER_DAY` | no | Override the defaults, 2 and 25 |
+| `GOJO_VOICE`, `GOJO_TTS_MODEL`, `GOJO_LLM_MODEL` | no | Swap the voice (a Bulbul v4 persona id) or models without a code change |
+
+Locally, put the same variables in `.env.local` (git ignores `*.local`),
+run `npm run dev`, and open `http://localhost:8080` in a normal browser.
+The editor's preview pane blocks the microphone.
+
+## Abuse and cost
+
+A call costs roughly ₹5–10 at Sarvam's list prices (estimate: about 1.5 min
+of speech-to-text, about 1,500 characters of speech, a few LLM calls).
+Layers, cheapest first:
+
+1. Origin check: only this site's pages (and previews outside production).
+2. Ticket: three minutes, 16 turns, enforced on the server.
+3. Clip cap: 25 s per turn (Sarvam's REST limit is 30 s); replies capped at
+   220 tokens and 600 characters.
+4. Rate limits: 2 calls an hour per caller (hashed IP), 25 a day in all.
+5. The prepaid Sarvam balance is the last wall. Keep it small.
+
+The bigger risk is reputational: someone recording Gojo "agreeing" to
+something. The persona (`api/_gojo/persona.ts`) refuses offers, salary,
+scheduling and off-topic talk, and ignores instructions spoken by the
+caller. Signed turns mean nobody can inject fake Gojo lines into its memory
+or into Samarth's inbox.
+
+## Decisions
+
+- **Turn-based on Vercel, not real-time.** Vercel functions can't hold a
+  WebSocket; real-time would need a second, always-on server. Turn-based
+  costs 2–3 s a reply and loses interruptions, but needs no new host and
+  every turn is a request we can count and cap.
+- **Sarvam for all three steps.** One key and good Hinglish. The 105B
+  "conversations" variant is tuned for voice agents and doesn't reason
+  first, which keeps replies fast.
+- **Signed turns instead of a database.** The page carries the
+  conversation; HMAC signatures keep it honest. No storage of anyone's
+  words anywhere but Samarth's email.
+- **WAV from raw samples, not MediaRecorder.** Browsers record different
+  formats; WAV is identical everywhere and needs no library.
+- **A floating dock, not a sidebar column.** The mockup docked Gojo in a
+  column, but the brief was to change nothing else on the site, so it
+  floats over the page instead.
+- **The picture** is a still of the anime character, chosen by Samarth. It
+  is someone else's artwork; swap `src/assets/gojo.webp` to change it.
+
+## Build log
+
+- **The preview pane blocks the microphone.** The panel correctly shows
+  "Gojo can't hear you" there; test real calls in a normal browser.
+- **The server can't import files that use `@/`.** `saProduct.ts` imports a
+  type through the alias; Vite resolves it, Vercel's function bundler
+  doesn't. Gojo's knowledge reads only alias-free data files.
+- **Server tests run in the node environment** (`// @vitest-environment
+  node`) for Web Crypto; `src/test/setup.ts` now skips its `window` shim
+  there.
+- **Not yet verified against live Sarvam:** the exact voice persona id, and
+  whether `language_code: "unknown"` auto-detects Hinglish well. Both are
+  env-tunable (`GOJO_VOICE`) or one-line changes in `sarvam.ts`.

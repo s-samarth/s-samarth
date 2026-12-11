@@ -10,6 +10,7 @@ import DesiDictation from "./pages/DesiDictation";
 import DesiDictationInstall from "./pages/DesiDictationInstall";
 import SurviveAi from "./pages/SurviveAi";
 import SurviveAiInstall from "./pages/SurviveAiInstall";
+import Gojo from "./pages/Gojo";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -39,6 +40,7 @@ export const AppRoutes = () => (
     <Route path="/desi-dictation/install" element={<DesiDictationInstall />} />
     <Route path="/survive-ai" element={<SurviveAi />} />
     <Route path="/survive-ai/install" element={<SurviveAiInstall />} />
+    <Route path="/gojo" element={<Gojo />} />
     {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
     <Route path="*" element={<NotFound />} />
   </Routes>

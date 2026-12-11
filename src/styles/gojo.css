@@ -1,0 +1,26 @@
+/* Gojo's panel: the level meter while someone speaks, and the live dot. */
+.gojo-wave > span {
+  display: inline-block;
+  width: 4px;
+  height: 6px;
+  border-radius: 2px;
+  background: theme(colors.redpen);
+  animation: gojo-wave 0.9s ease-in-out infinite;
+}
+
+@keyframes gojo-wave {
+  50% { height: 22px; }
+}
+
+.gojo-blink {
+  animation: gojo-blink 1.2s steps(2) infinite;
+}
+
+@keyframes gojo-blink {
+  50% { opacity: 0.25; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gojo-wave > span { animation: none; height: 14px; }
+  .gojo-blink { animation: none; }
+}
