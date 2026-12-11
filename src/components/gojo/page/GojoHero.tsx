@@ -33,7 +33,7 @@ export const GojoHero = () => (
           </p>
           <p className="rise lede mt-4 max-w-xl" style={riseDelay(0.4)}>
             Gojo is my AI assistant. It has read every page of this notebook and talks for me on a voice call, in
-            English or Hinglish. Three minutes, then it hangs up and emails me the minutes.
+            English or Hinglish. Seven minutes, then it hangs up and emails me the minutes.
           </p>
           <div className="rise mt-9 flex flex-wrap items-center gap-6" style={riseDelay(0.5)}>
             <CallStamp />

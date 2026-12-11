@@ -61,7 +61,7 @@ describe("call limits (memory store)", () => {
 describe("what Gojo knows and says", () => {
   it("knows every project and the house rules", () => {
     const notes = knowledge();
-    for (const name of ["Survive AI", "Desi Dictation", "Tazapay", "Hangs up at three minutes."]) expect(notes).toContain(name);
+    for (const name of ["Survive AI", "Desi Dictation", "Tazapay", "Hangs up at seven minutes."]) expect(notes).toContain(name);
     expect(notes.length).toBeLessThan(60_000);
   });
 

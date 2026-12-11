@@ -4,7 +4,7 @@
  * A ticket says which call this is and when it ends; every turn Gojo
  * answers comes back with a signature over what was said. The page holds
  * them and sends them back, and the server checks each signature, so a
- * caller can neither stretch a call past three minutes nor slip invented
+ * caller can neither stretch a call past seven minutes nor slip invented
  * lines into Gojo's memory or into the summary email.
  *
  * The secret is GOJO_SECRET, or the Sarvam key itself when that is unset:

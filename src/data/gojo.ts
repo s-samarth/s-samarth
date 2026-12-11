@@ -8,11 +8,11 @@ export const GOJO_PATH = "/gojo";
 
 export const gojoLimits = {
   /** A call ends here, on the server as well as on the page. */
-  callSeconds: 180,
+  callSeconds: 420,
   /** Gojo starts wrapping up when this much time is left. */
   wrapUpSeconds: 35,
-  /** Back-and-forths in one call, the greeting included. */
-  maxTurns: 16,
+  /** Back-and-forths in one call, the greeting included: about one every 12 s. */
+  maxTurns: 36,
   /** The longest single thing a caller can say before Gojo answers. Sarvam's REST limit is 30 s. */
   maxClipSeconds: 25,
   /** Defaults; the server can override them with GOJO_CALLS_PER_HOUR and GOJO_CALLS_PER_DAY. */
@@ -36,7 +36,7 @@ export const gojoPitch = {
 export const houseRules = [
   "Talks about my work. Nothing else.",
   "Doesn't accept offers, quote a salary or book a date. That's my job.",
-  "Hangs up at three minutes.",
+  "Hangs up at seven minutes.",
   "Emails me a summary of every call.",
 ];
 
@@ -62,7 +62,7 @@ export const callSteps: CallStep[] = [
   { title: "Talk", body: "No button to hold. Speak, pause, and Gojo knows you're done." },
   { title: "Gojo answers", body: "In two or three seconds, out loud, with the words on screen as it speaks." },
   { title: "Thirty seconds left", body: "Gojo wraps up and asks if there's anything I should read first." },
-  { title: "The minutes", body: "At three minutes Gojo hangs up, and a summary of the call lands in my inbox." },
+  { title: "The minutes", body: "At seven minutes Gojo hangs up, and a summary of the call lands in my inbox." },
 ];
 
 export interface GojoFact {
@@ -71,7 +71,7 @@ export interface GojoFact {
 }
 
 export const gojoFacts: GojoFact[] = [
-  { value: "3 min", what: "a call, then Gojo hangs up" },
+  { value: "7 min", what: "a call, then Gojo hangs up" },
   { value: `${gojoLimits.callsPerHourPerCaller} an hour`, what: "calls per caller" },
   { value: `${gojoLimits.callsPerDay} a day`, what: "calls in all, then Gojo's off till tomorrow" },
   { value: "Never", what: "is your audio kept; only the written transcript reaches my inbox" },

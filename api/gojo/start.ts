@@ -4,7 +4,7 @@
  *
  * Checks, in order: our own page, Gojo switched on (the Sarvam key is set),
  * this caller's hourly allowance, the site's daily allowance. Then it
- * issues a signed ticket good for three minutes and Gojo's greeting, with
+ * issues a signed ticket good for seven minutes and Gojo's greeting, with
  * its audio cached per instance because the greeting never changes.
  *
  * Answers: 200 {ticket, expiresAt, turn, audio}; 403 not our page;

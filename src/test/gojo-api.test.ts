@@ -54,11 +54,11 @@ describe("POST /api/gojo/start", () => {
     expect((await post(start, {}, "1.1.1.1")).status).toBe(503);
   });
 
-  it("opens a three-minute call with a signed greeting, twice an hour per caller", async () => {
+  it("opens a seven-minute call with a signed greeting, twice an hour per caller", async () => {
     vi.stubGlobal("fetch", fakeServices());
     const call = await opened("3.3.3.3");
     expect(call.turn.user).toBe("");
-    expect(call.expiresAt - Date.now()).toBeGreaterThan(175_000);
+    expect(call.expiresAt - Date.now()).toBeGreaterThan(415_000);
     await opened("3.3.3.3");
     const third = await post(start, {}, "3.3.3.3");
     expect(third.status).toBe(429);
@@ -88,10 +88,10 @@ describe("POST /api/gojo/turn", () => {
     expect((await post(turn, { ticket: "nope", turns: [call.turn], audio: WAV })).status).toBe(401);
   });
 
-  it("refuses a clip past three minutes", async () => {
+  it("refuses a clip past seven minutes", async () => {
     vi.stubGlobal("fetch", fakeServices());
     const call = await opened();
-    vi.useFakeTimers({ now: Date.now() + 200_000 });
+    vi.useFakeTimers({ now: Date.now() + 450_000 });
     expect((await post(turn, { ticket: call.ticket, turns: [call.turn], audio: WAV })).status).toBe(410);
     vi.useRealTimers();
   });

@@ -13,7 +13,7 @@ export const GojoLimits = () => (
         name="Limits and privacy"
         title={
           <>
-            Three minutes, then it <em className="text-redpen">hangs up.</em>
+            Seven minutes, then it <em className="text-redpen">hangs up.</em>
           </>
         }
         lede="Every call spends real speech and voice credits, so Gojo has a budget a bot can't run up. Your voice is heard, never kept."

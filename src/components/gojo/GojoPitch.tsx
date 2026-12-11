@@ -23,7 +23,7 @@ export const GojoPitch = ({ showLearnMore }: { showLearnMore: boolean }) => (
     <button type="button" onClick={gojoCall.askConsent} className="btn-stamp mt-6 w-full justify-center !py-3 !text-[14px]">
       <Mic size={16} /> Call Gojo
     </button>
-    <p className="label mt-3 text-center !text-[10.5px] !tracking-[0.08em]">3 min max · transcribed · Samarth gets a summary</p>
+    <p className="label mt-3 text-center !text-[10.5px] !tracking-[0.08em]">7 min max · transcribed · Samarth gets a summary</p>
     {showLearnMore && (
       <a href={GOJO_PATH} className="btn-pen mt-5">
         Learn more about Gojo <ArrowRight size={14} />

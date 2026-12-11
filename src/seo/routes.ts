@@ -86,7 +86,7 @@ export const prerenderedRoutes: RouteMeta[] = [
     meta: {
       title: "Gojo | Samarth Saraswat's AI assistant takes the call",
       description:
-        "Sent your AI agent to interview Samarth? Gojo picks up. A three-minute voice agent, built on Sarvam, that answers questions about Samarth's work in English or Hinglish and emails Samarth the minutes.",
+        "Sent your AI agent to interview Samarth? Gojo picks up. A seven-minute voice agent, built on Sarvam, that answers questions about Samarth's work in English or Hinglish and emails Samarth the minutes.",
     },
   },
 ];

@@ -1,6 +1,6 @@
 /**
  * POST /api/gojo/end: the call is over; email Samarth the summary. Sent on
- * hang-up, at three minutes, and by navigator.sendBeacon if the caller
+ * hang-up, at seven minutes, and by navigator.sendBeacon if the caller
  * closes the tab mid-call. Only turns Gojo itself signed are summarised, so
  * this can't be used to send Samarth arbitrary text, and each call is
  * summarised once.
@@ -20,7 +20,7 @@ const LATE_MS = 60 * 60 * 1000;
 
 export async function POST(request: Request): Promise<Response> {
   if (!fromOurPage(request)) return json(403, { result: "not our page" });
-  const body = await readJson(request, 100_000);
+  const body = await readJson(request, 300_000);
   if (!body) return json(400, { result: "bad request" });
   const ticket = await readTicket(body.ticket);
   const now = Date.now();

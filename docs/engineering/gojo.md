@@ -1,6 +1,6 @@
 # Gojo, the voice agent
 
-Gojo is Samarth's AI assistant on the site: a three-minute voice call that
+Gojo is Samarth's AI assistant on the site: a seven-minute voice call that
 answers questions about Samarth's work and emails Samarth a summary after.
 The job it does is a statement: recruiters send AI agents to screen
 Samarth, so Samarth's own agent picks up. It also shows how little it takes
@@ -32,7 +32,7 @@ Turn-based, on Vercel functions, with no database.
    Sarvam 105B (`sarvam-105b-conversations`) answers inside the persona's
    rules, and Bulbul v4 Flash speaks. It returns the new turn, signed, and
    MP3 audio.
-5. **Time.** Under 35 s left, the prompt tells Gojo to wrap up. At three
+5. **Time.** Under 35 s left, the prompt tells Gojo to wrap up. At seven
    minutes the page hangs up if it is listening; the server refuses turns
    15 s after the ticket's end, whatever the page does.
 6. **`POST /api/gojo/end`** on hang-up, at time, or by `sendBeacon` if the
@@ -70,12 +70,15 @@ The editor's preview pane blocks the microphone.
 
 ## Abuse and cost
 
-A call costs roughly ₹5–10 at Sarvam's list prices (estimate: about 1.5 min
-of speech-to-text, about 1,500 characters of speech, a few LLM calls).
+A full seven-minute call costs about ₹10 at Sarvam's prices of October
+2026: about 3.5 min of speech-to-text (₹1.75), about 3,500 characters of
+speech (₹7) and about 18 LLM turns (₹1.50). The voice is most of it, so
+shorter replies are the main lever. Most calls will end well before the cap.
+At the daily cap the worst case is about ₹250 a day.
 Layers, cheapest first:
 
 1. Origin check: only this site's pages (and previews outside production).
-2. Ticket: three minutes, 16 turns, enforced on the server.
+2. Ticket: seven minutes, 36 turns, enforced on the server.
 3. Clip cap: 25 s per turn (Sarvam's REST limit is 30 s); replies capped at
    220 tokens and 600 characters.
 4. Rate limits: 2 calls an hour per caller (hashed IP), 25 a day in all.

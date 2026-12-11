@@ -18,7 +18,8 @@ import { readTicket, signTurn, verifyTurns } from "../_gojo/sign.js";
 
 /** 25 s of 16 kHz 16-bit mono WAV is 800 KB; base64 adds a third. */
 const MAX_AUDIO_BYTES = gojoLimits.maxClipSeconds * 16_000 * 2 + 44;
-const MAX_BODY = Math.ceil(MAX_AUDIO_BYTES * 1.4) + 64_000;
+/** Plus the signed turns so far: up to 36 of them. */
+const MAX_BODY = Math.ceil(MAX_AUDIO_BYTES * 1.4) + 200_000;
 /** A clip that started before the bell still gets its answer. */
 const GRACE_MS = 15_000;
 
