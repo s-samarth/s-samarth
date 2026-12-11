@@ -12,7 +12,7 @@
  */
 import { gojoLimits } from "../../src/data/gojo.js";
 import { fromOurPage, json, readJson } from "../_gojo/http.js";
-import { fallbackReply, history, speakable, systemPrompt } from "../_gojo/persona.js";
+import { callerMessage, fallbackReply, history, speakable, systemPrompt } from "../_gojo/persona.js";
 import { SarvamError, hear, sarvamReady, speak, think } from "../_gojo/sarvam.js";
 import { readTicket, signTurn, verifyTurns } from "../_gojo/sign.js";
 
@@ -45,7 +45,7 @@ export async function POST(request: Request): Promise<Response> {
     if (!heard.text) return json(200, { heard: false });
     const secondsLeft = (ticket.exp - now) / 1000;
     const reply = await think(
-      [{ role: "system", content: systemPrompt(secondsLeft) }, ...history(turns), { role: "user", content: heard.text }],
+      [{ role: "system", content: systemPrompt(secondsLeft) }, ...history(turns), { role: "user", content: callerMessage(heard.text, heard.language) }],
       220,
     );
     const gojo = speakable(reply) || fallbackReply;

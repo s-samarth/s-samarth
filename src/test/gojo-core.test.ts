@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { issueTicket, readTicket, signTurn, verifyTurns } from "../../api/_gojo/sign";
 import { admitCall, resetMemoryLimits } from "../../api/_gojo/limits";
 import { knowledge } from "../../api/_gojo/knowledge";
-import { speakable } from "../../api/_gojo/persona";
+import { callerMessage, speakable } from "../../api/_gojo/persona";
 import { composeEmail } from "../../api/_gojo/summary";
 import { concat, downsample, encodeWav } from "@/lib/gojo/wav";
 
@@ -63,6 +63,12 @@ describe("what Gojo knows and says", () => {
     const notes = knowledge();
     for (const name of ["Survive AI", "Desi Dictation", "Tazapay", "Hangs up at seven minutes."]) expect(notes).toContain(name);
     expect(notes.length).toBeLessThan(60_000);
+  });
+
+  it("tells the model which language to reply in, per message", () => {
+    expect(callerMessage("समर्थ ने क्या बनाया?", "hi-IN")).toMatch(/reply in Hinglish/);
+    expect(callerMessage("kya banaya?", "hi-IN")).toMatch(/reply in Hinglish/);
+    expect(callerMessage("What did Samarth build?", "en-IN")).toMatch(/reply in English only/);
   });
 
   it("keeps replies speakable", () => {

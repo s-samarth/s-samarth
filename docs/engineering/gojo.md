@@ -120,6 +120,15 @@ or into Samarth's inbox.
 - **Server tests run in the node environment** (`// @vitest-environment
   node`) for Web Crypto; `src/test/setup.ts` now skips its `window` shim
   there.
-- **Not yet verified against live Sarvam:** the exact voice persona id, and
-  whether `language_code: "unknown"` auto-detects Hinglish well. Both are
-  env-tunable (`GOJO_VOICE`) or one-line changes in `sarvam.ts`.
+- **Gojo kept answering in the call's first language** (live test, Dec
+  2026). A Hindi question got Hinglish, then an English one got Hinglish
+  too: the model copied the history and ignored a language rule in the
+  system prompt. Saaras detects the language correctly (en-IN, hi-IN), so
+  the server now decides and appends "reply in English only / Hinglish" to
+  the caller's latest message (`callerMessage` in `persona.ts`).
+- **It also slipped into "He" for Samarth.** The rule now names the
+  pronouns to avoid.
+- **The summary email answers 403 locally.** `EMAILJS_PRIVATE_KEY` is only
+  set on Vercel; test the email on a preview deployment.
+- **Local testing hits the rate limit after two calls.** The counter is in
+  memory: restart `npm run dev` to reset it.
