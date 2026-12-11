@@ -61,7 +61,7 @@ export const GojoBlocked = ({ reason }: { reason: Blocked }) => {
       <h2 className="headline text-[26px] leading-[1.1]">{title}</h2>
       <p className="mt-3 text-[17px] leading-relaxed text-graphite-dim">{body}</p>
       {action === "retry" ? (
-        <button type="button" onClick={gojoCall.askConsent} className="btn-stamp mt-6 w-full justify-center !py-3 !text-[14px]">
+        <button type="button" onClick={() => void gojoCall.start()} className="btn-stamp mt-6 w-full justify-center !py-3 !text-[14px]">
           Try again
         </button>
       ) : (

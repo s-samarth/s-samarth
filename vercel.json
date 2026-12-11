@@ -20,5 +20,12 @@
       "source": "/gojo",
       "destination": "/gojo/index.html"
     }
-  ]
+  ],
+  "functions": {
+    "api/gojo/*.ts": {
+      "regions": [
+        "bom1"
+      ]
+    }
+  }
 }

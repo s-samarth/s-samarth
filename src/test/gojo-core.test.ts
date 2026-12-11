@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { issueTicket, readTicket, signTurn, verifyTurns } from "../../api/_gojo/sign";
 import { admitCall, resetMemoryLimits } from "../../api/_gojo/limits";
 import { knowledge } from "../../api/_gojo/knowledge";
-import { callerMessage, speakable } from "../../api/_gojo/persona";
+import { callerMessage, sentences, speakable } from "../../api/_gojo/persona";
 import { composeEmail } from "../../api/_gojo/summary";
 import { concat, downsample, encodeWav } from "@/lib/gojo/wav";
 
@@ -69,6 +69,16 @@ describe("what Gojo knows and says", () => {
     expect(callerMessage("समर्थ ने क्या बनाया?", "hi-IN")).toMatch(/reply in Hinglish/);
     expect(callerMessage("kya banaya?", "hi-IN")).toMatch(/reply in Hinglish/);
     expect(callerMessage("What did Samarth build?", "en-IN")).toMatch(/reply in English only/);
+  });
+
+  it("cuts a reply into sentences to voice at once, without tiny pieces", () => {
+    expect(sentences("Samarth built Gojo on Sarvam last month. Samarth handles offers directly. Ok? Anything else you want to know about the work?")).toEqual([
+      "Samarth built Gojo on Sarvam last month.",
+      "Samarth handles offers directly. Ok?",
+      "Anything else you want to know about the work?",
+    ]);
+    expect(sentences("Samarth ने Desi Dictation बनाया। Bangalore में लोग Hinglish बोलते हैं।")).toHaveLength(2);
+    expect(sentences("One. Two. Three. Four. Five.")).toHaveLength(1);
   });
 
   it("keeps replies speakable", () => {

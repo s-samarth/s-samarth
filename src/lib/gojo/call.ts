@@ -1,3 +1,5 @@
+import greetingUrl from "@/assets/gojo-greeting.mp3";
+import { gojoGreeting } from "@/data/gojo";
 import { endCall, sendTurn, startCall, type Refusal, type SignedTurn } from "./api";
 import { listen, openMic, type Listener } from "./listener";
 import { createPlayer, type Player } from "./player";
@@ -5,12 +7,18 @@ import { toBase64 } from "./wav";
 
 /**
  * One call with Gojo, as a small state machine the panel subscribes to:
- * idle → consent → connecting → (speaking ⇄ listening → thinking)… → ended.
+ * idle → speaking (the greeting, at once) → (listening → thinking → speaking)… → ended.
  * "blocked" is any call that couldn't start (mic refused, limits, Gojo off).
  * Kept out of React so the panel stays a plain view of `CallView`.
  */
-export type Phase = "idle" | "consent" | "connecting" | "listening" | "thinking" | "speaking" | "ended" | "blocked";
+export type Phase = "idle" | "listening" | "thinking" | "speaking" | "ended" | "blocked";
 export type Blocked = Refusal | "mic";
+
+/** One stretch of Gojo's voice and the words it says. */
+interface Piece {
+  src: string;
+  text: string;
+}
 
 export interface Line {
   who: "you" | "gojo";
@@ -60,49 +68,66 @@ export class GojoCall {
   }
 
   get live() {
-    return ["connecting", "listening", "thinking", "speaking"].includes(this.view.phase);
+    return ["listening", "thinking", "speaking"].includes(this.view.phase);
   }
 
-  askConsent = () => this.set({ ...fresh(), phase: "consent" });
   reset = () => this.set(fresh());
+  /** Optional, any time during the call: where Samarth can reply. */
+  setEmail = (email: string) => (this.email = email.trim());
 
-  /** Must run inside the Start tap: it unlocks audio on iOS. */
-  start = async (email: string) => {
-    this.email = email.trim();
+  /**
+   * Must run inside the Call tap: iOS only plays sound a tap started. Gojo's
+   * greeting ships with the site, so it plays at once while the mic is
+   * allowed and the call is opened; listening starts when it ends.
+   */
+  start = async () => {
+    this.email = "";
+    this.ticket = "";
+    this.turns = [];
+    this.startedAt = 0;
     this.player = createPlayer();
-    this.player.unlock();
-    this.set({ ...fresh(), phase: "connecting" });
+    this.set({ ...fresh(), phase: "speaking", lines: [{ who: "gojo", text: gojoGreeting }] });
+    const greeting = this.say([{ src: greetingUrl, text: gojoGreeting }]);
+    const stop = (blocked: Blocked | null, stream?: MediaStream) => {
+      stream?.getTracks().forEach((t) => t.stop());
+      if (blocked && this.live) this.set({ phase: "blocked", blocked });
+      this.player?.stop();
+    };
     let stream: MediaStream;
     try {
       stream = await openMic();
     } catch {
-      return this.set({ phase: "blocked", blocked: "mic" });
+      return stop("mic");
     }
-    const res = this.view.phase === "connecting" ? await startCall() : null;
-    if (!res?.ok || this.view.phase !== "connecting") {
-      // Refused, or the caller hung up while we were dialling.
-      stream.getTracks().forEach((t) => t.stop());
-      if (res && "reason" in res && this.view.phase === "connecting") this.set({ phase: "blocked", blocked: res.reason });
-      return;
-    }
+    // Hung up during the greeting: nothing was opened, nothing to close.
+    if (!this.live) return stop(null, stream);
+    const res = await startCall();
+    if (!res.ok || !this.live) return stop("reason" in res ? res.reason : null, stream);
     this.ticket = res.ticket;
     this.turns = [res.turn];
     this.startedAt = Date.now();
     this.listener = listen(stream, (wav) => void this.onClip(wav), (hearing) => this.set({ hearing }));
     this.clock = setInterval(() => this.tick(), 500);
     window.addEventListener("pagehide", this.onLeave);
-    this.set({ endsAt: res.expiresAt, lines: [{ who: "gojo", text: res.turn.gojo }] });
-    await this.say(res.audio);
+    this.set({ endsAt: res.expiresAt });
+    await greeting;
     this.next();
   };
 
   hangUp = () => this.finish();
 
-  private async say(audio: string | null) {
-    if (!audio || !this.live) return;
+  /** Plays Gojo's pieces in order; `spoken` tracks the share of the words said so far. */
+  private async say(pieces: Piece[]) {
+    if (!pieces.length || !this.live) return;
+    const total = pieces.reduce((n, p) => n + p.text.length, 0) || 1;
+    let before = 0;
     this.set({ phase: "speaking", spoken: 0 });
-    await this.player?.play(audio, (spoken) => this.set({ spoken }));
-    this.set({ spoken: 1 });
+    for (const piece of pieces) {
+      if (!this.live) return;
+      await this.player?.play(piece.src, (f) => this.set({ spoken: (before + f * piece.text.length) / total }));
+      before += piece.text.length;
+    }
+    if (this.live) this.set({ spoken: 1 });
   }
 
   /** Listen again, or end the call if time ran out while Gojo was talking. */
@@ -126,7 +151,7 @@ export class GojoCall {
     if (!("turn" in res)) return this.next();
     this.turns = [...this.turns, res.turn];
     this.set({ lines: [...this.view.lines, { who: "you", text: res.turn.user }, { who: "gojo", text: res.turn.gojo }] });
-    await this.say(res.audio);
+    await this.say(res.audio.map((a, i) => ({ src: `data:audio/mpeg;base64,${a}`, text: res.parts[i] ?? "" })));
     this.next();
   }
 

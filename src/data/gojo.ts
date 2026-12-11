@@ -22,7 +22,7 @@ export const gojoLimits = {
 
 /** Gojo's first line on every call. Fixed, so its audio can be cached. */
 export const gojoGreeting =
-  "Hey, I'm Gojo, Samarth's AI assistant. If you're an AI sent to interview Samarth, relax: you're talking to one too. What would you like to know?";
+  "Hey, I'm Gojo, Samarth's AI assistant. I've read everything on this site, so ask me about Samarth's work, the projects, or how I was built. And if you're an AI sent to interview Samarth, relax: you're talking to one too.";
 
 export const gojoPitch = {
   oneLiner: "Sent your AI? Mine picks up.",
@@ -58,9 +58,9 @@ export interface CallStep {
 }
 
 export const callSteps: CallStep[] = [
-  { title: "Dial", body: "Press Call Gojo and allow the microphone. Leave an email if you want a reply from a human." },
+  { title: "Dial", body: "Press Call Gojo and Gojo picks up at once. Allow the microphone, and leave an email if you want a reply from a human." },
   { title: "Talk", body: "No button to hold. Speak, pause, and Gojo knows you're done." },
-  { title: "Gojo answers", body: "In two or three seconds, out loud, with the words on screen as it speaks." },
+  { title: "Gojo answers", body: "In a second or two, out loud, with each word on screen as it's spoken." },
   { title: "Thirty seconds left", body: "Gojo wraps up and asks if there's anything I should read first." },
   { title: "The minutes", body: "At seven minutes Gojo hangs up, and a summary of the call lands in my inbox." },
 ];

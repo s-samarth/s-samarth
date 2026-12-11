@@ -74,7 +74,8 @@ describe("POST /api/gojo/turn", () => {
     const out = await res.json();
     expect(out.heard).toBe(true);
     expect(out.turn).toMatchObject({ user: "What does Samarth build?", gojo: "Local-first AI, mostly." });
-    expect(out.audio).toBe("bXAz");
+    expect(out.parts.join(" ")).toBe(out.turn.gojo);
+    expect(out.audio).toEqual(out.parts.map(() => "bXAz"));
     const next = await post(turn, { ticket: call.ticket, turns: [call.turn, out.turn], audio: WAV });
     expect(next.status).toBe(200);
   });

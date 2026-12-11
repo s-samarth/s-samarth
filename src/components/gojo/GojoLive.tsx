@@ -5,22 +5,42 @@ import { gojoCall, type CallView, type Line } from "@/lib/gojo/call";
 import { mmss, useSecondsLeft } from "./useGojo";
 
 const status = (view: CallView) => {
-  if (view.phase === "connecting") return "Dialling…";
   if (view.phase === "thinking") return "Gojo is thinking…";
   if (view.phase === "speaking") return "Gojo is speaking";
   return view.hearing ? "Go on, Gojo's listening" : "Listening. Pause and Gojo answers.";
 };
 
-/** Gojo's line being spoken gets the site's highlighter, swiping along with the voice. */
+/**
+ * Gojo's line appears word by word as it's said, never ahead of the voice:
+ * text you can read before you hear it kills the feeling of being spoken to.
+ */
 const Spoken = ({ text, spoken }: { text: string; spoken: number }) => {
-  const cut = Math.round(text.length * spoken);
+  const reached = Math.round(text.length * spoken);
+  const cut = reached >= text.length ? text.length : text.lastIndexOf(" ", reached);
   return (
     <>
-      <span className="hl">{text.slice(0, cut)}</span>
-      {text.slice(cut)}
+      {text.slice(0, Math.max(cut, 0))}
+      <span aria-hidden="true" className="gojo-blink ml-0.5 inline-block h-[1em] w-[2px] translate-y-[2px] bg-redpen" />
     </>
   );
 };
+
+/** Optional, any time during the call. */
+const ReplyTo = () => (
+  <div className="mt-4">
+    <label htmlFor="gojo-email" className="label block !text-[11px]">
+      Want a human reply? Your email
+    </label>
+    <input
+      id="gojo-email"
+      type="email"
+      onChange={(e) => gojoCall.setEmail(e.target.value)}
+      placeholder="optional"
+      autoComplete="email"
+      className="mt-1 w-full border-0 border-b border-biro/45 bg-transparent px-0.5 py-1.5 font-serif text-[17px] text-graphite placeholder:text-graphite-soft focus:border-biro focus:outline-none"
+    />
+  </div>
+);
 
 const Wave = () => (
   <span aria-hidden="true" className="gojo-wave flex h-6 items-center gap-[3px]">
@@ -76,6 +96,7 @@ export const GojoLive = ({ view }: { view: CallView }) => {
         ))}
       </div>
       {view.note && <p className="hand mt-3 text-[22px] !text-redpen">{view.note}</p>}
+      <ReplyTo />
 
       <button
         type="button"

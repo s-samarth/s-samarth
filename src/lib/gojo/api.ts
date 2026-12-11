@@ -12,12 +12,12 @@ export interface SignedTurn {
 export type Refusal = "caller" | "day" | "off" | "over" | "network";
 
 export type StartResult =
-  | { ok: true; ticket: string; expiresAt: number; turn: SignedTurn; audio: string | null }
+  | { ok: true; ticket: string; expiresAt: number; turn: SignedTurn }
   | { ok: false; reason: Refusal };
 
 export type TurnResult =
   | { ok: true; heard: false }
-  | { ok: true; heard: true; turn: SignedTurn; audio: string }
+  | { ok: true; heard: true; turn: SignedTurn; parts: string[]; audio: string[] }
   | { ok: false; reason: Refusal };
 
 async function post(path: string, body: unknown): Promise<{ status: number; data: Record<string, unknown> }> {
@@ -51,7 +51,9 @@ export async function sendTurn(ticket: string, turns: SignedTurn[], audio: strin
     const { status, data } = await post("/api/gojo/turn", { ticket, turns, audio });
     if (status !== 200) return { ok: false, reason: refusal(status, data) };
     if (!data.heard) return { ok: true, heard: false };
-    return { ok: true, heard: true, turn: data.turn as SignedTurn, audio: String(data.audio) };
+    const voices = Array.isArray(data.audio) ? data.audio.map(String) : [];
+    const parts = Array.isArray(data.parts) ? data.parts.map(String) : [];
+    return { ok: true, heard: true, turn: data.turn as SignedTurn, parts, audio: voices };
   } catch {
     return { ok: false, reason: "network" };
   }

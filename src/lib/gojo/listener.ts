@@ -11,7 +11,7 @@ import { concat, downsample, encodeWav } from "./wav";
  * ScriptProcessorNode is deprecated but works in every browser without a
  * separate worklet file; a turn-based call doesn't need more.
  */
-const PAUSE_MS = 900;
+const PAUSE_MS = 700;
 const MIN_SPEECH_MS = 350;
 const PREROLL_CHUNKS = 4;
 

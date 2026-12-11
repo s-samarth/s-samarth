@@ -4,7 +4,7 @@ import type { CallView } from "@/lib/gojo/call";
 import { GojoBlocked, GojoEnded } from "./GojoAfter";
 import { GojoLive } from "./GojoLive";
 import { GojoPhoto } from "./GojoPhoto";
-import { GojoConsent, GojoPitch } from "./GojoPitch";
+import { GojoPitch } from "./GojoPitch";
 
 interface GojoPanelProps {
   view: CallView;
@@ -14,16 +14,13 @@ interface GojoPanelProps {
 }
 
 const duty = (view: CallView) => {
-  if (["connecting", "listening", "thinking", "speaking"].includes(view.phase)) return { text: "● On a call", tone: "text-redpen" };
+  if (["listening", "thinking", "speaking"].includes(view.phase)) return { text: "● On a call", tone: "text-redpen" };
   if (view.blocked === "off" || view.blocked === "day") return { text: "○ Off duty", tone: "text-graphite-dim" };
   return { text: "● Online", tone: "text-[#0A7F63]" };
 };
 
 const Body = ({ view, showLearnMore }: Omit<GojoPanelProps, "onMinimise">) => {
   switch (view.phase) {
-    case "consent":
-      return <GojoConsent />;
-    case "connecting":
     case "listening":
     case "thinking":
     case "speaking":

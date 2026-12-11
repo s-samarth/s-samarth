@@ -4,29 +4,18 @@
  *
  * Checks, in order: our own page, Gojo switched on (the Sarvam key is set),
  * this caller's hourly allowance, the site's daily allowance. Then it
- * issues a signed ticket good for seven minutes and Gojo's greeting, with
- * its audio cached per instance because the greeting never changes.
+ * issues a signed ticket good for seven minutes and Gojo's greeting as
+ * signed turn 0. The page already has the greeting's audio (it ships with
+ * the site), so Gojo starts talking the moment the caller presses Call.
  *
- * Answers: 200 {ticket, expiresAt, turn, audio}; 403 not our page;
+ * Answers: 200 {ticket, expiresAt, turn}; 403 not our page;
  * 429 {result: "caller" | "day"}; 503 {result: "off"}.
  */
 import { gojoGreeting, gojoLimits } from "../../src/data/gojo.js";
 import { clientIp, fromOurPage, json } from "../_gojo/http.js";
 import { admitCall } from "../_gojo/limits.js";
-import { sarvamReady, speak } from "../_gojo/sarvam.js";
+import { sarvamReady } from "../_gojo/sarvam.js";
 import { issueTicket, signTurn } from "../_gojo/sign.js";
-
-let greetingAudio: Promise<string | null> | null = null;
-
-/** Spoken once per warm instance; a failure is retried on the next call. */
-function greeting(): Promise<string | null> {
-  greetingAudio ??= speak(gojoGreeting).catch((err) => {
-    console.error("gojo: greeting audio failed", String(err));
-    greetingAudio = null;
-    return null;
-  });
-  return greetingAudio;
-}
 
 export async function POST(request: Request): Promise<Response> {
   if (!fromOurPage(request)) return json(403, { result: "not our page" });
@@ -37,5 +26,5 @@ export async function POST(request: Request): Promise<Response> {
 
   const { token, ticket } = await issueTicket(Date.now(), gojoLimits.callSeconds);
   const turn = await signTurn(ticket.id, 0, { user: "", gojo: gojoGreeting });
-  return json(200, { ticket: token, expiresAt: ticket.exp, turn, audio: await greeting() });
+  return json(200, { ticket: token, expiresAt: ticket.exp, turn });
 }

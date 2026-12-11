@@ -15,23 +15,28 @@ to build a voice agent.
 
 ## How a call works
 
-Turn-based, on Vercel functions, with no database.
+Turn-based, on Vercel functions in Mumbai (`bom1`), with no database.
 
-1. **Consent.** The caller presses Call Gojo, reads what happens to their
-   voice, and may leave an email. The mic is asked for only on Start, so a
-   refused mic never uses up a call.
-2. **`POST /api/gojo/start`** checks the origin, that Gojo is switched on
-   (the Sarvam key is set), the caller's hourly allowance and the site's
-   daily one. It returns a signed **ticket** (call id, start, end) and
-   Gojo's greeting as **signed turn 0**, with audio cached per instance.
+1. **One tap.** The caller presses Call Gojo and Gojo starts talking at
+   once: the greeting ships with the site (`src/assets/gojo-greeting.mp3`,
+   recorded by `npm run gojo:greeting`). While it plays, the browser asks
+   for the mic. The panel's fine print says the mic is used and what is
+   kept; an optional "want a reply?" email field sits in the live call.
+2. **`POST /api/gojo/start`**, once the mic is allowed (so a refused mic
+   never uses up a call), checks the origin, that Gojo is switched on (the
+   Sarvam key is set), the caller's hourly allowance and the site's daily
+   one. It returns a signed **ticket** (call id, start, end) and the
+   greeting as **signed turn 0**. Listening starts when the greeting ends.
 3. **Listening.** `src/lib/gojo/listener.ts` runs a small voice-activity
    detector (loudness against a running noise floor). When the caller
-   pauses for 0.9 s it encodes the clip as 16 kHz mono WAV.
+   pauses for 0.7 s it encodes the clip as 16 kHz mono WAV.
 4. **`POST /api/gojo/turn`** with the ticket, every signed turn so far and
    the clip. The server verifies all signatures, then Saaras v4 hears,
    Sarvam 105B (`sarvam-105b-conversations`) answers inside the persona's
-   rules, and Bulbul v4 Flash speaks. It returns the new turn, signed, and
-   MP3 audio.
+   rules, and Bulbul v4 Flash voices each sentence of the answer at the
+   same time. It returns the new turn, signed, with its sentences and one
+   MP3 per sentence. The page plays them in order and shows each word only
+   as it is spoken.
 5. **Time.** Under 35 s left, the prompt tells Gojo to wrap up. At seven
    minutes the page hangs up if it is listening; the server refuses turns
    15 s after the ticket's end, whatever the page does.
@@ -51,6 +56,7 @@ Turn-based, on Vercel functions, with no database.
 | Panel | `src/components/gojo/`: `GojoDock`, `GojoPanel`, `GojoPitch`, `GojoLive`, `GojoAfter`, `GojoPhoto` |
 | /gojo page | `src/pages/Gojo.tsx`, `src/components/gojo/page/` |
 | Local API | `scripts/vite-dev-api.ts`: serves `api/*.ts` on `npm run dev` |
+| Greeting audio | `scripts/gojo-greeting.ts` → `src/assets/gojo-greeting.mp3`; rerun after changing `gojoGreeting` or `GOJO_VOICE` |
 | Tests | `src/test/gojo-core.test.ts`, `src/test/gojo-api.test.ts` |
 
 ## Setup
@@ -104,6 +110,17 @@ or into Samarth's inbox.
   words anywhere but Samarth's email.
 - **WAV from raw samples, not MediaRecorder.** Browsers record different
   formats; WAV is identical everywhere and needs no library.
+- **Gojo's functions run in Mumbai.** Callers and Sarvam are both in
+  India; the default region (`iad1`, US East) put four ocean crossings in
+  every turn. Only `api/gojo/*` moved (`functions` in `vercel.json`); the
+  rest of the site keeps its region.
+- **Words appear as they are spoken, not ahead.** A highlighter over the
+  full reply let callers read faster than Gojo talked, which killed the
+  feeling of a call (Samarth's feedback on the first live call).
+- **No consent screen.** A form before the call made it feel like a
+  signup, not a phone call. The fine print under the button says the mic
+  is used, what Samarth gets and that audio isn't kept; the optional email
+  moved into the live call.
 - **A floating dock, not a sidebar column.** The mockup docked Gojo in a
   column, but the brief was to change nothing else on the site, so it
   floats over the page instead.
@@ -130,5 +147,14 @@ or into Samarth's inbox.
   pronouns to avoid.
 - **The summary email answers 403 locally.** `EMAILJS_PRIVATE_KEY` is only
   set on Vercel; test the email on a preview deployment.
+- **The first live call felt laggy** (Dec 2026). Measured per turn: think
+  0.2-0.4 s (not the problem), hear 0.4-1.3 s, speak about 2 s for 250
+  characters, plus the 0.9 s end-of-speech pause and the US round trips.
+  Fixes: sentences voiced in parallel (speech time is the longest
+  sentence, 2.1 s to 1.2 s), phone-length replies (about 25 words), a
+  0.7 s pause, Mumbai functions, and a shipped greeting so the call starts
+  with no wait. Server time per turn went from 3-4 s to 1.4-1.8 s from
+  Bangalore. `/turn` now logs step timings (never content) and returns
+  them as a `Server-Timing` header.
 - **Local testing hits the rate limit after two calls.** The counter is in
   memory: restart `npm run dev` to reset it.
