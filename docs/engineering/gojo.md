@@ -156,5 +156,14 @@ or into Samarth's inbox.
   with no wait. Server time per turn went from 3-4 s to 1.4-1.8 s from
   Bangalore. `/turn` now logs step timings (never content) and returns
   them as a `Server-Timing` header.
+- **Gojo heard "Samarth" as "Surva" and said Tazapay and Desi wrong**
+  (Dec 2026). Hearing: the page's 48 to 16 kHz downsample was a block
+  average that folded hiss into the speech band and blurred "s" and "th";
+  it is now a windowed-sinc low-pass. Saaras keyterms list the names
+  callers say (a test showed a long list can pull an unclear word toward
+  a rarely said entry, so it stays short), and the persona and summary
+  prompts read common mishearings as the right name. Speaking: `SAY_AS`
+  in `sarvam.ts` respells words for the voice only (Tazapay as ताज़ापे,
+  Desi as देसी); the transcript and email keep the real spelling.
 - **Local testing hits the rate limit after two calls.** The counter is in
   memory: restart `npm run dev` to reset it.

@@ -6,17 +6,34 @@
  */
 export const TARGET_RATE = 16_000;
 
-/** Averages blocks of samples down to `to` Hz (a cheap low-pass and decimate). */
+/** Filter half-width in input samples: 32 a side is plenty for speech. */
+const TAPS = 32;
+
+/**
+ * Resamples to `to` Hz through a windowed-sinc low-pass at 90% of the new
+ * Nyquist. A plain block average let 8-24 kHz hiss fold back into the
+ * speech band, which blurs exactly the consonants ("s", "th") that tell
+ * names apart: a real call heard "Samarth" as "Surva".
+ */
 export function downsample(input: Float32Array, from: number, to = TARGET_RATE): Float32Array {
-  if (from === to) return input;
+  if (from <= to) return input;
   const ratio = from / to;
+  const cutoff = (0.9 * to) / (2 * from); // cycles per input sample
   const out = new Float32Array(Math.floor(input.length / ratio));
   for (let i = 0; i < out.length; i++) {
-    const start = Math.floor(i * ratio);
-    const end = Math.min(input.length, Math.floor((i + 1) * ratio));
+    const centre = i * ratio;
+    const first = Math.max(0, Math.floor(centre) - TAPS + 1);
+    const last = Math.min(input.length - 1, Math.floor(centre) + TAPS);
     let sum = 0;
-    for (let j = start; j < end; j++) sum += input[j];
-    out[i] = sum / Math.max(1, end - start);
+    let weight = 0;
+    for (let k = first; k <= last; k++) {
+      const x = k - centre;
+      const sinc = x === 0 ? 2 * cutoff : Math.sin(2 * Math.PI * cutoff * x) / (Math.PI * x);
+      const h = sinc * (0.5 + 0.5 * Math.cos((Math.PI * x) / TAPS));
+      sum += input[k] * h;
+      weight += h;
+    }
+    out[i] = weight ? sum / weight : 0;
   }
   return out;
 }

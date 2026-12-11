@@ -12,7 +12,18 @@
 const BASE = "https://api.sarvam.ai";
 
 /** Words the transcriber should expect, so names come out spelt right. */
-const KEYTERMS = ["Samarth", "Saraswat", "Gojo", "Tazapay", "Sarvam", "Desi Dictation", "Survive AI", "Seller Copilot"];
+const KEYTERMS = ["Samarth", "Saraswat", "Samarth Saraswat", "Gojo", "Tazapay", "Sarvam", "Desi Dictation", "Survive AI"];
+
+/**
+ * Words the voice says wrong, respelled the way they sound. Applied only
+ * to what is spoken: the transcript and the email keep the real spelling.
+ */
+const SAY_AS: Record<string, string> = {
+  Tazapay: "ताज़ापे", // Taa-zaa-pe
+  Desi: "देसी", // they-see, as in Desi Dictation
+};
+const sayable = (text: string) =>
+  Object.entries(SAY_AS).reduce((t, [word, said]) => t.replace(new RegExp(`\\b${word}\\b`, "gi"), said), text);
 
 export class SarvamError extends Error {
   constructor(readonly step: "hear" | "think" | "speak", readonly status: number) {
@@ -89,7 +100,7 @@ export async function speak(text: string): Promise<string> {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
-      text,
+      text: sayable(text),
       language_code: voiceLanguage(text),
       model: process.env.GOJO_TTS_MODEL || "bulbul:v4-flash",
       output_audio_codec: "mp3",

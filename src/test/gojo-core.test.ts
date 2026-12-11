@@ -112,8 +112,12 @@ describe("WAV encoding", () => {
     expect(view.getInt16(46, true)).toBe(0x7fff);
   });
 
-  it("downsamples 48 kHz to a third of the samples", () => {
+  it("downsamples 48 kHz to a third of the samples, keeping speech and dropping hiss", () => {
     expect(downsample(new Float32Array(4800), 48_000)).toHaveLength(1600);
+    const tone = (hz: number) => Float32Array.from({ length: 48_000 }, (_, i) => Math.sin((2 * Math.PI * hz * i) / 48_000));
+    const level = (x: Float32Array) => Math.sqrt(x.slice(200, -200).reduce((s, v) => s + v * v, 0) / (x.length - 400));
+    expect(level(downsample(tone(1_000), 48_000))).toBeGreaterThan(0.6); // speech band kept (a sine's level is 0.71)
+    expect(level(downsample(tone(12_000), 48_000))).toBeLessThan(0.05); // would alias to 4 kHz; filtered out
     expect(concat([new Float32Array(2), new Float32Array(3)])).toHaveLength(5);
   });
 });
