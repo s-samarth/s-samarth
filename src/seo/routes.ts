@@ -79,6 +79,16 @@ export const prerenderedRoutes: RouteMeta[] = [
         "Get the Survive AI APK by download, USB or Bluetooth, allow the install, and download the model once on Wi-Fi. After that it works with no internet.",
     },
   },
+  {
+    path: "/gojo",
+    image: cards.home,
+    file: "gojo/index.html",
+    meta: {
+      title: "Gojo | Samarth Saraswat's AI assistant takes the call",
+      description:
+        "Sent your AI agent to interview Samarth? Gojo picks up. A seven-minute voice agent, built on Sarvam, that answers questions about Samarth's work in English or Hinglish and emails Samarth the minutes.",
+    },
+  },
 ];
 
 /** Normalises "/desi-dictation/" and "/desi-dictation" to one key. */

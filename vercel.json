@@ -15,6 +15,17 @@
     {
       "source": "/survive-ai/install",
       "destination": "/survive-ai/install/index.html"
+    },
+    {
+      "source": "/gojo",
+      "destination": "/gojo/index.html"
     }
-  ]
+  ],
+  "functions": {
+    "api/gojo/*.ts": {
+      "regions": [
+        "bom1"
+      ]
+    }
+  }
 }

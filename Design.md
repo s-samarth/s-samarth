@@ -57,6 +57,12 @@ Review) and troubleshooting.
   writes one HTML file per route and `vercel.json` rewrites each path to it.
   See [docs/engineering/seo.md](docs/engineering/seo.md).
 
+**`/gojo`** explains Gojo, the voice agent docked at the bottom right of
+`/` and `/gojo`: the dare, the house rules, a call step by step, a sample
+summary email, the limits and how a turn travels. The dock floats over
+the page and changes nothing under it. Copy: `src/data/gojo.ts`. How it
+works: [docs/engineering/gojo.md](docs/engineering/gojo.md).
+
 **`/survive-ai`** and **`/survive-ai/install`** follow the same shape for the
 Android app. Eight pages: hero, why offline (the book vs the answer), the 18
 situations as a contents page, how it works, privacy and measured numbers
