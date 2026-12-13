@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Morning Paper outputs
+morning-paper/today*.html
+morning-paper/today.json
+morning-paper/paper.log
